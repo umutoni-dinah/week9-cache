@@ -1,9 +1,9 @@
-import { ChevronLeft, ChevronRight } from "lucide-react"
-import { PageButton } from "./ui/PageButton"
-import { useEffect, useState } from "react"
-// import { QueryClient } from "@tanstack/react-query"
-import { fetchProducts } from "../api/product"
-import { QueryClient } from "@tanstack/react-query"
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { PageButton } from "./ui/PageButton";
+import { useEffect } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { fetchProducts } from "../api/product";
+import { productKeys } from "../api/productKeys";
 
 function getPageNumbers(current, total) {
   // e.g. 1 … 4 5 [6] 7 8 … 20
@@ -21,19 +21,22 @@ const PAGE_SIZE = 12
 
 
 export default function Pagination({ page, totalPages, onPageChange, disabled }) { 
-    const [queryClient] = useState(() => new QueryClient())
-    useEffect(() => { 
-    if (page < totalPages) {
-      queryClient.query({
-      queryKey: ["products", "list", { page: page + 1 }],
-      queryFn: () => fetchProducts({ limit: PAGE_SIZE, skip: page * PAGE_SIZE }),
-    })
-        }
-    },[page, totalPages, queryClient])
-  
-    
-    if (totalPages <= 1) return null
+    const queryClient = useQueryClient();
+    useEffect(() => {
+  if (page < totalPages) {
+    const nextPage = page + 1;
 
+    queryClient.prefetchQuery({
+      queryKey: productKeys.list({ page: nextPage, limit: PAGE_SIZE }),
+      queryFn: ({ signal }) =>
+        fetchProducts({
+          limit: PAGE_SIZE,
+          skip: page * PAGE_SIZE,
+          signal,
+        }),
+    });
+  }
+}, [page, totalPages, queryClient]);
   
   return (
     <nav aria-label="Pagination" className="mt-6 flex items-center justify-center gap-1">
