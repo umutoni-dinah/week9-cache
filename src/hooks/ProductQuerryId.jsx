@@ -1,11 +1,19 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import LoadingPage from "../pages/LoadingPage";
-import { fetchProduct, fetchProducts } from "../api/product";
 import ErrorPage from "../pages/ErrorPage";
 import { RefreshCcw } from "lucide-react";
 import PageDetails from "../components/PageDetails";
+import { productKeys } from "../api/productKeys";
+import { productQueries } from "../api/productQueries";
 
 export default function ProductQuerryId({ id }) {
+  const queryClient = useQueryClient();
+  const productListKey = productKeys.list({ limit: 12, skip: 0 });
+
+  const cachedProduct = queryClient
+    .getQueryData(productListKey)
+    ?.products.find((item) => item.id === Number(id));
+
   const {
     data: product,
     error,
@@ -14,25 +22,22 @@ export default function ProductQuerryId({ id }) {
     refetch,
     isFetching,
   } = useQuery({
-    queryKey: productKeys.detail(id),
-    queryFn: ({ signal }) => fetchProduct(id, { signal }),
+    ...productQueries.detail(id),
+    initialData: cachedProduct,
+    initialDataUpdatedAt:
+      queryClient.getQueryState(productListKey)?.dataUpdatedAt,
   });
 
   const {
     data: relatedProducts = [],
     isPending: isRelatedPending,
-  } = useQuery({
-    queryKey: productKeys.category(product?.category),
-    queryFn: ({ signal }) =>
-      fetchProducts({
-        category: product.category,
-        limit: 12,
-        signal,
-      }),
-    enabled: Boolean(product?.category),
-    select: (data) =>
-      data.products.filter((item) => item.id !== product.id),
-  });
+  } = useQuery(
+    productQueries.category(product?.category, {
+      enabled: Boolean(product?.category),
+      select: (data) =>
+        data.products.filter((item) => item.id !== product.id),
+    }),
+  );
 
   if (isPending) {
     return (
@@ -42,7 +47,9 @@ export default function ProductQuerryId({ id }) {
     );
   }
 
-  if (isError) return <ErrorPage error={error} refetch={refetch} />;
+  if (isError) {
+    return <ErrorPage error={error} refetch={refetch} />;
+  }
 
   return (
     <>

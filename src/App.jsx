@@ -6,12 +6,14 @@ import Layout from "./layout/Layout";
 import AddProduct from "./pages/AddProduct";
 import NumberedProducts from "./pages/NumberedProducts";
 import LoadMoreProducts from "./pages/LoadMoreProducts";
+import OrderStatusWidget from "./components/OrderStatusWidget";
 
 
 
 export default function App() {
   return (
     <Layout>
+      <OrderStatusWidget />
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/products/:id" element={<Details />} />

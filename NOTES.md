@@ -55,3 +55,32 @@ Offset pagination can jump to a page, but inserts or removals in changing data c
 The numbered pagination uses a labeled navigation region and marks the current page. The infinite-scroll page should keep its “Load more” fallback available while more products remain.
 
 I tested the pages in a desktop browser. A phone-sized layout check is still to be done.
+
+## Cache observation Week9 Day 5:
+
+- Query: `["products", "infinite", {"view":"load-more"}]`
+- Devtools status: Fresh
+- Observers: 1
+- Switching away and back: the page appeared to reload; the query was still fresh when checked.
+- Last updated: 3:28:14 PM
+
+- Query observed: `["products", "infinite", {"view":"load-more"}]`
+- While the Load more page was open, the query was **Fresh** with **1 observer**.
+- The query's `gcTime` was `300000` ms (5 minutes).
+- After navigating away, the query became **Inactive** with **0 observers**. It remained in the cache and was also **Stale**.
+- Switching to another browser tab and returning made the page appear to reload, but the query was still Fresh when checked. I could not confirm whether it refetched.
+- Returning to the Load more page made its query active again and refreshed the data; Devtools showed Fresh, 1 observer, last updated at 3:57:42 PM.
+- After switching to another tab and returning, the Load more query was Stale and its Last Updated time remained 4:00:09 PM; no refetch was visible.
+- Reconnect trigger: while the Load More query was stale, going offline and then back online started a fetch.
+| Paginated products (`["products", "list", { page }]`) | 30 seconds | 5 minutes | Product listings can be briefly stale; cached pages make back-and-forth navigation faster. |
+| Product details (`productKeys.detail(id)`) | 30 seconds | 5 minutes | Reuse product information briefly when revisiting a detail page. |
+| Related products (`productKeys.category(category)`) | 30 seconds | 5 minutes | Related listings can be briefly stale and benefit from reuse. |
+| Product list (`productKeys.list({ limit, skip })`) | 30 seconds | 5 minutes | Short-term freshness keeps browsing responsive while allowing listings to refresh. |
+- `useProductsById` uses the same product detail query key and freshness policy as the product detail query.
+| Categories (`categoryKeys.all`) | 1 hour | 24 hours | Category reference data changes infrequently and can be reused for longer. |
+| Infinite products (`productKeys.infinite({ view: "load-more" })`) | 30 seconds | 5 minutes | Keep loaded pages fresh briefly and reuse them when returning to Load more. |
+## HTTP cache check
+
+- `react.js`, `react-dom_client.js`, and `react-router-dom.js` were served from memory cache (Network tab, Size column).
+- Product image response `1.webp` had `Cache-Control: public, max-age=0, no-store`.
+- The same response showed `Cf-Cache-Status: HIT`, meaning the CDN served it from its edge cache.
