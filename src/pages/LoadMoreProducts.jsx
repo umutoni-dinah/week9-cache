@@ -2,6 +2,7 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { fetchProducts } from "../api/product";
 import { productKeys } from "../api/productKeys";
 import ProductsPage from "../components/ProductsPage";
+import { productQueries } from "../api/productQueries";
 
 const PAGE_SIZE = 12;
 
@@ -15,16 +16,7 @@ export default function LoadMoreProducts() {
     hasNextPage,
     isFetchingNextPage,
     isFetchNextPageError,
-  } = useInfiniteQuery({
-    queryKey: productKeys.infinite({ view: "load-more" }),
-    queryFn: ({ pageParam, signal }) =>
-      fetchProducts({ limit: PAGE_SIZE, skip: pageParam, signal }),
-    initialPageParam: 0,
-    getNextPageParam: (lastPage) => {
-      const nextSkip = lastPage.skip + lastPage.products.length;
-      return nextSkip < lastPage.total ? nextSkip : undefined;
-    },
-  });
+  } = useInfiniteQuery(productQueries.infinite())
 
   if (isPending) return <p role="status">Loading products…</p>;
 
